@@ -17,6 +17,7 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci --no-audit --no-fund
       - run: npm run windows
+      - run: npx electron-builder --win nsis --x64 --publish never --config gradnja/staro.js
       - run: pip install playwright pillow
       - run: mkdir slike
       - name: Namesti tako kot z dvoklikom
@@ -35,6 +36,13 @@ jobs:
       - name: Klic, zvonjenje iz ozadja, povezave halo://
         shell: pwsh
         run: python preizkus/program.py "$((Get-ChildItem $env:LOCALAPPDATA\Programs -Recurse -Filter Halo.exe | Select-Object -First 1).FullName)"
+      - name: Posodobitev iz stare različice z gumbom
+        shell: pwsh
+        run: |
+          Stop-Process -Name Halo -Force -ErrorAction SilentlyContinue; Start-Sleep 2
+          Start-Process staro\Halo-Windows.exe -ArgumentList '/S' -Wait
+          python preizkus/posodobitev.py "$((Get-ChildItem $env:LOCALAPPDATA\Programs -Recurse -Filter Halo.exe | Select-Object -First 1).FullName)"
+          Stop-Process -Name Halo -Force
       - name: Odstrani
         shell: pwsh
         run: |
@@ -47,7 +55,7 @@ jobs:
         if: always()
         with: { name: slike-windows, path: slike }
       - uses: actions/upload-artifact@v7
-        with: { name: windows, path: izdelek/Halo-Windows.exe, compression-level: 0 }
+        with: { name: windows, path: "izdelek/Halo-Windows.exe\nizdelek/latest.yml", compression-level: 0 }
 
   linux:
     runs-on: ubuntu-24.04
@@ -57,9 +65,10 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 22 }
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq rpm xvfb xdg-utils dbus-x11 && pip install playwright pillow python-xlib
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq rpm xvfb xdg-utils dbus-x11 pkexec polkitd && pip install playwright pillow python-xlib
       - run: npm ci --no-audit --no-fund
       - run: npm run linux
+      - run: npx electron-builder --linux deb --x64 --publish never --config gradnja/staro.js
       - name: Namesti
         run: |
           mkdir slike
@@ -71,11 +80,19 @@ jobs:
         run: |
           xvfb-run -a -s '-screen 0 1366x768x24' dbus-run-session -- python3 preizkus/program.py recihalo
           cat ~/.config/autostart/recihalo.desktop
+      - name: Posodobitev iz stare različice z gumbom
+        run: |
+          pkill recihalo || true
+          sudo dpkg -i staro/Halo-Linux.deb
+          # Uporabnik vpiše geslo v okno sistema; tu ga nadomesti pravilo za ta stroj.
+          echo 'polkit.addRule(function () { return polkit.Result.YES; });' | sudo tee /etc/polkit-1/rules.d/49-ci.rules >/dev/null
+          sudo systemctl restart polkit
+          xvfb-run -a -s '-screen 0 1366x768x24' dbus-run-session -- python3 preizkus/posodobitev.py recihalo
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: slike-linux, path: slike }
       - uses: actions/upload-artifact@v7
-        with: { name: linux, path: izdelek/Halo-Linux.*, compression-level: 0 }
+        with: { name: linux, path: "izdelek/Halo-Linux.*\nizdelek/latest-linux.yml", compression-level: 0 }
 
   objavi:
     needs: [windows, linux]

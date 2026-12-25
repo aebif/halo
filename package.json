@@ -1,8 +1,8 @@
 {
   "name": "recihalo",
   "productName": "Halo",
-  "version": "1.0.0",
-  "description": "Zvočni klici brez prijave in brez slike",
+  "version": "2.0.0",
+  "description": "Zvočni in video klici brez prijave",
   "homepage": "https://recihalo.web.app",
   "author": "Halo <171970305+aebif@users.noreply.github.com>",
   "license": "MIT",
@@ -20,12 +20,37 @@
   "build": {
     "appId": "app.web.recihalo",
     "productName": "Halo",
-    "directories": { "output": "izdelek", "buildResources": "gradnja" },
-    "files": ["main.js", "preload.js", "brez-povezave.html", "ikone/**"],
-    "electronLanguages": ["en-US", "sl"],
-    "protocols": [{ "name": "Halo", "schemes": ["halo"] }],
-    "publish": null,
-    "win": { "icon": "gradnja/icon.png", "artifactName": "Halo-Windows.${ext}" },
+    "directories": {
+      "output": "izdelek",
+      "buildResources": "gradnja"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "brez-povezave.html",
+      "ikone/**"
+    ],
+    "electronLanguages": [
+      "en-US",
+      "sl"
+    ],
+    "protocols": [
+      {
+        "name": "Halo",
+        "schemes": [
+          "halo"
+        ]
+      }
+    ],
+    "publish": {
+      "provider": "github",
+      "owner": "aebif",
+      "repo": "halo"
+    },
+    "win": {
+      "icon": "gradnja/icon.png",
+      "artifactName": "Halo-Windows.${ext}"
+    },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
@@ -39,9 +64,18 @@
       "executableName": "recihalo",
       "artifactName": "Halo-Linux.${ext}",
       "category": "Network",
-      "synopsis": "Zvočni klici brez prijave",
+      "synopsis": "Klici brez prijave",
       "maintainer": "Halo <171970305+aebif@users.noreply.github.com>",
-      "desktop": { "entry": { "StartupWMClass": "Halo", "Comment[sl]": "Zvočni klici brez prijave", "Comment": "Voice calls without sign-up" } }
+      "desktop": {
+        "entry": {
+          "StartupWMClass": "Halo",
+          "Comment[sl]": "Zvočni in video klici brez prijave",
+          "Comment": "Voice and video calls without sign-up"
+        }
+      }
     }
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
   }
 }
