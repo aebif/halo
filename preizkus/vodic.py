@@ -36,6 +36,21 @@ def klikni(r):
     if r: klik((r.left + r.right) // 2, (r.top + r.bottom) // 2)
     return bool(r)
 def premik(x, y): u.SetCursorPos(x - 3, y); time.sleep(.2); u.SetCursorPos(x, y); time.sleep(1.2)
+import sys
+if len(sys.argv) > 1 and sys.argv[1] == 'chrome':
+    pomanjsaj(); chrome = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
+    subprocess.Popen([chrome, '--lang=sl', '--accept-lang=sl', '--no-first-run', '--no-default-browser-check', f'--user-data-dir={os.environ["TEMP"]}\\chrome-vodic', '--start-maximized', N], env={**os.environ, 'LANGUAGE': 'sl'})
+    for k in range(24):
+        time.sleep(1)
+        if glob.glob(D + r'\Halo*.exe'): break
+    time.sleep(1.5); slika('c1-preneseno'); klik(1190, 62); time.sleep(1); slika('c2-prenosi')
+    subprocess.run(['taskkill', '/F', '/IM', 'chrome.exe'], capture_output=True); time.sleep(1)
+    subprocess.Popen(['explorer.exe', glob.glob(D + r'\Halo*.exe')[0]]); time.sleep(9); slika('w1-opozorilo')
+    klik(468, 222); time.sleep(1.5); slika('w2-vec-informacij')
+    for x, y in ((760, 550), (790, 550), (735, 550)):
+        klik(x, y); time.sleep(7); slika(f'w3-{x}')
+        if [1 for b, c, q in okna() if b == 'Halo']: break
+    raise SystemExit
 pomanjsaj()
 edge = r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
 subprocess.Popen([edge, '--lang=sl', '--accept-lang=sl', '--force-renderer-accessibility', '--no-first-run', '--no-default-browser-check', '--disable-features=msEdgeFirstRunExperience', f'--user-data-dir={os.environ["TEMP"]}\\edge-vodic', '--start-maximized', N], env={**os.environ, 'LANGUAGE': 'sl'})
