@@ -75,6 +75,7 @@ jobs:
           sudo apt-get install -y ./izdelek/Halo-Linux.deb
           which recihalo; cat /usr/share/applications/recihalo.desktop
           grep -q 'x-scheme-handler/halo' /usr/share/applications/recihalo.desktop
+          grep -qx 'StartupWMClass=halo' /usr/share/applications/recihalo.desktop   # enako kot WM_CLASS okna, sicer sta v vrstici dve ikoni
           rpm -qip izdelek/Halo-Linux.rpm | head -12
       - name: Klic, zvonjenje iz ozadja, povezave halo:// (s peskovnikom, kot pri uporabniku)
         run: |

@@ -1,7 +1,7 @@
 {
   "name": "recihalo",
   "productName": "Halo",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Zvočni in video klici brez prijave",
   "homepage": "https://recihalo.web.app",
   "author": "Halo <171970305+aebif@users.noreply.github.com>",
@@ -68,7 +68,7 @@
       "maintainer": "Halo <171970305+aebif@users.noreply.github.com>",
       "desktop": {
         "entry": {
-          "StartupWMClass": "Halo",
+          "StartupWMClass": "halo",
           "Comment[sl]": "Zvočni in video klici brez prijave",
           "Comment": "Voice and video calls without sign-up"
         }
