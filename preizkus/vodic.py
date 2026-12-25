@@ -21,7 +21,7 @@ def okna():
     u.EnumWindows(ena, None); return r
 import uiautomation as ui
 ui.SetGlobalSearchTimeout(6)
-def najdi(imena, vrsta=None, rok=8):
+def najdi(imena, vrsta=None, rok=8, od_y=0):
     """Element po napisu, z njegovim mestom na zaslonu."""
     od = time.time()
     while time.time() - od < rok:
@@ -29,7 +29,7 @@ def najdi(imena, vrsta=None, rok=8):
             try:
                 if e.Name and any(e.Name.strip().lower() == i or (len(i) > 6 and e.Name.strip().lower().startswith(i)) for i in imena) and (not vrsta or e.ControlTypeName in vrsta):
                     r = e.BoundingRectangle
-                    if r.width() > 4: print('našel:', e.Name, e.ControlTypeName, [r.left, r.top, r.right, r.bottom], flush=True); return r
+                    if r.width() > 4 and r.top >= od_y: print('našel:', e.Name, e.ControlTypeName, [r.left, r.top, r.right, r.bottom], flush=True); return r
             except Exception: pass
         time.sleep(.5)
     print('ni najti:', imena, flush=True); return None
@@ -64,13 +64,13 @@ for e, _ in ui.WalkControl(ui.GetRootControl(), maxDepth=28):
     except Exception: pass
 klikni(najdi(['več dejanj', 'več možnosti za', 'dodatna dejanja', 'more actions'], ('ButtonControl', 'MenuItemControl'), 5)) or klik(1215, 150); slika('e3-meni')
 klikni(najdi(['obdrži', 'ohrani', 'keep'], None, 6)); time.sleep(1.5); slika('e4-obdrzi')
-g = najdi(['izbriši', 'delete'], ('ButtonControl', 'SplitButtonControl'), 5)
+g = najdi(['izbriši', 'delete'], ('ButtonControl', 'SplitButtonControl'), 5, 300)
 for e, _ in ui.WalkControl(ui.GetRootControl(), maxDepth=28):
     try:
         r = e.BoundingRectangle
         if g and e.ControlTypeName in ('ButtonControl', 'SplitButtonControl', 'MenuItemControl') and r.top > 300 and r.left > 850 and r.width() > 4: print('   gumb:', repr(e.Name), [r.left, r.top, r.right, r.bottom])
     except Exception: pass
-klik(1198, (g.top + g.bottom) // 2 if g and g.top > 300 else 527); u.SetCursorPos(1000, 690); time.sleep(1.2); slika('e5-puscica')
+klik(1211 if J == 'en' else 1198, (g.top + g.bottom) // 2 if g else 482 if J == 'en' else 527); u.SetCursorPos(1000, 690); time.sleep(1.2); slika('e5-puscica')
 for e, _ in ui.WalkControl(ui.GetRootControl(), maxDepth=28):
     try:
         r = e.BoundingRectangle
