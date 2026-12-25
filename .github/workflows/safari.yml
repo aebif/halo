@@ -1,0 +1,14 @@
+name: Safari
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  safari:
+    runs-on: macos-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 -m venv v && v/bin/pip -q install playwright && v/bin/playwright install webkit && mkdir slike
+      - run: v/bin/python preizkus/safari.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: slike-safari, path: slike }
