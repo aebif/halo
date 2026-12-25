@@ -48,8 +48,13 @@ for e, _ in ui.WalkControl(ui.GetRootControl(), maxDepth=28):
     except Exception: pass
 klikni(najdi(['več dejanj', 'več možnosti za', 'dodatna dejanja'], ('ButtonControl', 'MenuItemControl'), 5)) or klik(1215, 150); slika('e3-meni')
 klikni(najdi(['obdrži', 'ohrani', 'keep'], None, 6)); time.sleep(1.5); slika('e4-obdrzi')
-klikni(najdi(['pokaži več', 'prikaži več', 'show more'], None, 6)); time.sleep(1); slika('e5-vec')
-klikni(najdi(['vseeno obdrži', 'vseeno ohrani', 'keep anyway'], None, 6)); time.sleep(4); slika('e6-preneseno')
+klik(1198, 527); time.sleep(1); slika('e5-puscica')
+for e, _ in ui.WalkControl(ui.GetRootControl(), maxDepth=28):
+    try:
+        r = e.BoundingRectangle
+        if e.ControlTypeName == 'MenuItemControl' and e.Name and r.width() > 4: print('   meni:', repr(e.Name), [r.left, r.top, r.right, r.bottom])
+    except Exception: pass
+klikni(najdi(['vseeno obdrži', 'vseeno ohrani', 'obdrži vseeno', 'obdrži', 'keep anyway'], ('MenuItemControl', 'ButtonControl'), 6)); time.sleep(5); slika('e6-preneseno')
 klikni(najdi(['odpri datoteko', 'open file'], None, 6)); time.sleep(8); slika('w1-opozorilo')
 f = (glob.glob(D + r'\Halo*.exe') or [None])[0]; print(os.listdir(D))
 if not f: raise SystemExit('ni datoteke')
