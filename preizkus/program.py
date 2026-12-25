@@ -100,6 +100,14 @@ async def main():
             preveri('pripomoček pokaže imenik', 'Anica' in await w.inner_text('ul')); await asyncio.sleep(1); povrsina('5-pripomocek')
             await w.click('[data-p=klic]'); await p.wait_for_selector('main.klic', timeout=10000); preveri('klik v pripomočku pokliče', 'Anica' in await p.inner_text('#naslov'), await p.inner_text('#naslov')); await a.wait_for_selector('#dohodni:not([hidden])', timeout=10000); await p.click('.gumbi [data-d=koncaj]'); await p.wait_for_selector('main.klic', state='detached', timeout=8000)
             await p.wait_for_timeout(3500); d = json.loads(await p.evaluate('haloProgram.podatki()')); preveri('imenik je tudi v datoteki programa', 'Anica' in d['halo-nedavni'])
+            # Zaprto okno: sporočilo da obvestilo, z izklopljenimi stikali pa je mir.
+            await p.goto(N + '/#nastavitve'); await p.reload(); await p.wait_for_selector('#n-klici'); await p.evaluate("window.o = []; window.Notification = class { constructor(n, x) { window.o.push(n + ': ' + x.body); } close() {} }; Object.defineProperty(document, 'hasFocus', { value: () => false })")
+            await a.click('[data-d=pogovor] >> visible=true') if not await a.is_visible('.pisi textarea') else None
+            pisi = lambda b: a.evaluate("async (b) => { const t = document.querySelector('.pisi textarea'); t.value = b; t.form.requestSubmit(); }", b)
+            zapri_okno(proc.pid); await asyncio.sleep(1.5); await p.evaluate('window.o.length = 0'); await pisi('Pridi na kosilo'); await asyncio.sleep(2.5); o = await p.evaluate('window.o'); preveri('sporočilo pri zaprtem oknu da obvestilo', o == ['Anica: Pridi na kosilo'], str(o))
+            await p.evaluate("for (const i of ['n-klici', 'n-sporocila']) document.getElementById(i).click()"); await asyncio.sleep(2); await p.evaluate('window.o.length = 0'); await pisi('Tega ni slišati'); await a.click('.glava .slusalka.polna'); await a.wait_for_selector('main.klic'); await asyncio.sleep(4)
+            o, d = await p.evaluate('window.o'), povrsina('5-mir'); n = await a.inner_text('#naslov'); preveri('izklopljena klici in sporočila: ne zazvoni, okno ostane zaprto', not o and d < .1 and n not in ('Zvoni', 'Ringing'), f'{o} {d:.0%} {n}')
+            await a.click('.gumbi [data-d=koncaj]'); await p.evaluate("for (const i of ['n-klici', 'n-sporocila']) document.getElementById(i).click()"); await asyncio.sleep(1)
             # Povezava halo:// iz brskalnika odpre že zagnan program.
             if os.name == 'nt' and os.environ.get('NAMESCEN'): os.startfile('halo://soba/' + lepo(soba2))
             else: subprocess.run(PROGRAM + STIKALA[1:] + ['halo://soba/' + lepo(soba2)], timeout=30, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

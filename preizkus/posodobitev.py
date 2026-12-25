@@ -1,6 +1,7 @@
 """Stara različica (gradnja/staro.js) se na zahtevo strani posodobi v novo in znova zažene. python3 preizkus/posodobitev.py <program>"""
-import asyncio, functools, http.server, json, os, shlex, subprocess, sys, threading, time, urllib.request
+import asyncio, builtins, functools, http.server, json, os, shlex, subprocess, sys, threading, time, urllib.request
 from playwright.async_api import async_playwright
+print = functools.partial(builtins.print, flush=True)
 PROGRAM = shlex.split(sys.argv[1], posix=os.name != 'nt'); V = 9378; N = 'https://recihalo.web.app'; NT = os.name == 'nt'
 NOVA = json.load(open('package.json', encoding='utf8'))['version']
 class Tiho(http.server.SimpleHTTPRequestHandler):
@@ -19,13 +20,17 @@ async def main():
         except OSError: await asyncio.sleep(.5)
     async with async_playwright() as pw:
         e = await pw.chromium.connect_over_cdp(f'http://127.0.0.1:{V}'); p = None
-        while not p: p = next((s for k in e.contexts for s in k.pages if s.url.startswith(N)), None); await asyncio.sleep(.5)
+        while not p: p = next((s for k in e.contexts for s in k.pages if s.url.startswith(N) and 'pripomocek' not in s.url), None); await asyncio.sleep(.5)
         await p.wait_for_function('!!window.haloProgram'); print('program pravi:', await p.evaluate('haloProgram.razlicica'))
         p.on('console', lambda m: print('   ', m.text, flush=True) if m.text.startswith('posodobitev') else None)
         await p.evaluate("haloProgram.obPosodobitvi((s) => console.log('posodobitev', JSON.stringify(s))); haloProgram.posodobi()")
         od = time.time()
         while proc.poll() is None and time.time() - od < 120: await asyncio.sleep(.5)
         print(f'stari se je zaprl po {time.time() - od:.0f} s', proc.poll())
-    while (not namescena().startswith(NOVA) or not tece()) and time.time() - od < 200: await asyncio.sleep(1)
+    zadnje = None
+    while (not namescena().startswith(NOVA) or not tece()) and time.time() - od < 150:
+        z = (namescena(), tece(), subprocess.run('tasklist' if NT else ['ps', '-e'], capture_output=True, text=True).stdout.lower().count('halo'))
+        if z != zadnje: print('  ', round(time.time() - od), 's', z); zadnje = z
+        await asyncio.sleep(1)
     ok = namescena().startswith(NOVA) and tece(); print('po:', namescena(), '| teče:', tece(), f'| {time.time() - od:.0f} s'); print('  OK   posodobitev' if ok else '  NE   posodobitev'); os._exit(0 if ok else 1)
 asyncio.run(main())
