@@ -11,7 +11,7 @@ async def main():
     async with async_playwright() as pw:
         b = await pw.webkit.launch(); napake = []
         async def stran(ime, **o):
-            k = await b.new_context(locale='sl-SI', **o); p = await k.new_page(); await p.add_init_script(MEDIJ); p.on('pageerror', lambda e: None if 'Importing a module' in str(e) else napake.append(f'{ime}: {e}'))   # uvoz prekine naslednji naslov; return p
+            k = await b.new_context(locale='sl-SI', **o); p = await k.new_page(); await p.add_init_script(MEDIJ); p.on('pageerror', lambda e: None if 'Importing a module' in str(e) else napake.append(f'{ime}: {e}')); return p   # uvoz modula prekine naslednji naslov
         t = await stran('iPhone', **{k: v for k, v in pw.devices['iPhone 14'].items() if k != 'default_browser_type'}); m = await stran('Mac', viewport={'width': 1280, 'height': 800})
         await t.goto(N); await t.wait_for_selector('main.domov', timeout=20000); await t.screenshot(path='slike/tel-domov.png'); preveri('iPhone: začetek', await t.is_visible('.veliki'))
         await t.goto(N + '/prenesi'); await t.wait_for_selector('main.prenos'); preveri('iPhone: koraki za namestitev', 'začetni zaslon' in await t.inner_text('main')); await t.screenshot(path='slike/tel-prenos.png')
