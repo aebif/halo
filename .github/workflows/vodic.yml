@@ -17,7 +17,7 @@ jobs:
           reg add HKLM\SOFTWARE\Policies\Microsoft\Windows\System /v EnableSmartScreen /t REG_DWORD /d 1 /f
           reg add HKLM\SOFTWARE\Policies\Microsoft\Windows\System /v ShellSmartScreenLevel /t REG_SZ /d Warn /f
           mkdir slike | Out-Null
-          python preizkus/vodic.py chrome
+          python preizkus/vodic.py edge
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: slike-vodic, path: slike }

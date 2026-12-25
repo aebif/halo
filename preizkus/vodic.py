@@ -55,7 +55,7 @@ pomanjsaj()
 edge = r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
 subprocess.Popen([edge, '--lang=sl', '--accept-lang=sl', '--force-renderer-accessibility', '--no-first-run', '--no-default-browser-check', '--disable-features=msEdgeFirstRunExperience', f'--user-data-dir={os.environ["TEMP"]}\\edge-vodic', '--start-maximized', N], env={**os.environ, 'LANGUAGE': 'sl'})
 time.sleep(14); slika('e1-opozorilo')
-premik(1050, 165); slika('e2-kazalec')
+u.SetCursorPos(1100, 215); time.sleep(.1); u.SetCursorPos(1103, 214); time.sleep(.3); slika('e2-kazalec')
 for e, _ in ui.WalkControl(ui.GetRootControl(), maxDepth=28):
     try:
         r = e.BoundingRectangle
@@ -63,14 +63,14 @@ for e, _ in ui.WalkControl(ui.GetRootControl(), maxDepth=28):
     except Exception: pass
 klikni(najdi(['več dejanj', 'več možnosti za', 'dodatna dejanja'], ('ButtonControl', 'MenuItemControl'), 5)) or klik(1215, 150); slika('e3-meni')
 klikni(najdi(['obdrži', 'ohrani', 'keep'], None, 6)); time.sleep(1.5); slika('e4-obdrzi')
-klik(1198, 527); time.sleep(1); slika('e5-puscica')
+klik(1198, 527); u.SetCursorPos(1000, 690); time.sleep(1.2); slika('e5-puscica')
 for e, _ in ui.WalkControl(ui.GetRootControl(), maxDepth=28):
     try:
         r = e.BoundingRectangle
         if e.ControlTypeName == 'MenuItemControl' and e.Name and r.width() > 4: print('   meni:', repr(e.Name), [r.left, r.top, r.right, r.bottom])
     except Exception: pass
 klikni(najdi(['vseeno obdrži', 'vseeno ohrani', 'obdrži vseeno', 'obdrži', 'keep anyway'], ('MenuItemControl', 'ButtonControl'), 6)); time.sleep(5); slika('e6-preneseno')
-klikni(najdi(['odpri datoteko', 'open file'], None, 6)); time.sleep(8); slika('w1-opozorilo')
+raise SystemExit
 f = (glob.glob(D + r'\Halo*.exe') or [None])[0]; print(os.listdir(D))
 if not f: raise SystemExit('ni datoteke')
 if not najdi(['more info'], None, 3): subprocess.Popen(['explorer.exe', f]); time.sleep(9); slika('w1-opozorilo')
