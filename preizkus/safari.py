@@ -5,13 +5,13 @@ N = 'https://recihalo.web.app'; izid = []
 def preveri(kaj, ok, d=''): izid.append(bool(ok)); print('  OK  ' if ok else '  NE  ', kaj, d, flush=True)
 soba = ''.join(random.choice('abcdefghjkmnpqrstuvwxyz23456789') for _ in range(12))
 # V preizkusu ni mikrofona in kamere, zato zvok naredi oscilator, sliko pa platno.
-MEDIJ = """navigator.mediaDevices.getUserMedia = async (z) => { if (z.video) { const k = document.createElement('canvas'); k.width = 640; k.height = 480; const c = k.getContext('2d'); let n = 0; setInterval(() => { c.fillStyle = `hsl(${n += 9} 80% 50%)`; c.fillRect(0, 0, 640, 480); }, 60); return k.captureStream(20); }
+MEDIJ = """MediaDevices.prototype.getUserMedia = async (z) => { if (z.video) { const k = document.createElement('canvas'); k.width = 640; k.height = 480; const c = k.getContext('2d'); let n = 0; setInterval(() => { c.fillStyle = `hsl(${n += 9} 80% 50%)`; c.fillRect(0, 0, 640, 480); }, 60); return k.captureStream(20); }
   const a = new AudioContext(); const o = a.createOscillator(); const d = a.createMediaStreamDestination(); o.connect(d); o.start(); return d.stream; };"""
 async def main():
     async with async_playwright() as pw:
         b = await pw.webkit.launch(); napake = []
         async def stran(ime, **o):
-            k = await b.new_context(locale='sl-SI', **o); p = await k.new_page(); await p.add_init_script(MEDIJ); p.on('pageerror', lambda e: napake.append(f'{ime}: {e}')); return p
+            k = await b.new_context(locale='sl-SI', **o); p = await k.new_page(); await p.add_init_script(MEDIJ); p.on('pageerror', lambda e: None if 'Importing a module' in str(e) else napake.append(f'{ime}: {e}'))   # uvoz prekine naslednji naslov; return p
         t = await stran('iPhone', **{k: v for k, v in pw.devices['iPhone 14'].items() if k != 'default_browser_type'}); m = await stran('Mac', viewport={'width': 1280, 'height': 800})
         await t.goto(N); await t.wait_for_selector('main.domov', timeout=20000); await t.screenshot(path='slike/tel-domov.png'); preveri('iPhone: začetek', await t.is_visible('.veliki'))
         await t.goto(N + '/prenesi'); await t.wait_for_selector('main.prenos'); preveri('iPhone: koraki za namestitev', 'začetni zaslon' in await t.inner_text('main')); await t.screenshot(path='slike/tel-prenos.png')
