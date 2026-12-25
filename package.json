@@ -1,0 +1,47 @@
+{
+  "name": "recihalo",
+  "productName": "Halo",
+  "version": "1.0.0",
+  "description": "Zvočni klici brez prijave in brez slike",
+  "homepage": "https://recihalo.web.app",
+  "author": "Halo <171970305+aebif@users.noreply.github.com>",
+  "license": "MIT",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "windows": "electron-builder --win nsis --x64 --publish never",
+    "linux": "electron-builder --linux deb rpm --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "app.web.recihalo",
+    "productName": "Halo",
+    "directories": { "output": "izdelek", "buildResources": "gradnja" },
+    "files": ["main.js", "preload.js", "brez-povezave.html", "ikone/**"],
+    "electronLanguages": ["en-US", "sl"],
+    "protocols": [{ "name": "Halo", "schemes": ["halo"] }],
+    "publish": null,
+    "win": { "icon": "gradnja/icon.png", "artifactName": "Halo-Windows.${ext}" },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": "always",
+      "differentialPackage": false,
+      "include": "gradnja/namestitev.nsh"
+    },
+    "linux": {
+      "icon": "gradnja/icon.png",
+      "executableName": "recihalo",
+      "artifactName": "Halo-Linux.${ext}",
+      "category": "Network",
+      "synopsis": "Zvočni klici brez prijave",
+      "maintainer": "Halo <171970305+aebif@users.noreply.github.com>",
+      "desktop": { "entry": { "StartupWMClass": "Halo", "Comment[sl]": "Zvočni klici brez prijave", "Comment": "Voice calls without sign-up" } }
+    }
+  }
+}

@@ -1,0 +1,93 @@
+name: Program
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env: { PYTHONUTF8: '1', SLIKE: slike, NAMESCEN: '1' }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run windows
+      - run: pip install playwright pillow
+      - run: mkdir slike
+      - name: Namesti tako kot z dvoklikom
+        shell: pwsh
+        run: |
+          Start-Process izdelek\Halo-Windows.exe -Wait
+          Start-Sleep 12
+          python -c "from PIL import ImageGrab; ImageGrab.grab().save('slike/0-po-namestitvi.png')"
+          Get-Process Halo | Select-Object -First 1 | Format-List Path, StartTime
+          if (-not (Test-Path "$([Environment]::GetFolderPath('Desktop'))\Halo.lnk")) { throw 'ni ikone na namizju' }
+          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Halo.lnk")) { throw 'ni ikone v meniju Start' }
+          Get-ItemPropertyValue HKCU:\Software\Microsoft\Windows\CurrentVersion\Run -Name Halo
+          Get-ItemPropertyValue HKCU:\Software\Classes\halo\shell\open\command -Name '(default)'
+          Stop-Process -Name Halo -Force; Start-Sleep 2
+          Remove-Item -Recurse -Force "$env:APPDATA\Halo"
+      - name: Klic, zvonjenje iz ozadja, povezave halo://
+        shell: pwsh
+        run: python preizkus/program.py "$((Get-ChildItem $env:LOCALAPPDATA\Programs -Recurse -Filter Halo.exe | Select-Object -First 1).FullName)"
+      - name: Odstrani
+        shell: pwsh
+        run: |
+          $u = Get-ChildItem $env:LOCALAPPDATA\Programs -Recurse -Filter 'Uninstall Halo.exe' | Select-Object -First 1
+          Start-Process $u.FullName -ArgumentList '/S' -Wait; Start-Sleep 8
+          if (Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run -Name Halo -ErrorAction SilentlyContinue) { throw 'zagon ob prijavi je ostal' }
+          if (Test-Path HKCU:\Software\Classes\halo) { throw 'povezave halo:// so ostale' }
+          if (Get-ChildItem $env:LOCALAPPDATA\Programs -Recurse -Filter Halo.exe) { throw 'program je ostal' }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: slike-windows, path: slike }
+      - uses: actions/upload-artifact@v7
+        with: { name: windows, path: izdelek/Halo-Windows.exe, compression-level: 0 }
+
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env: { SLIKE: slike }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq rpm xvfb xdg-utils dbus-x11 && pip install playwright pillow python-xlib
+      - run: npm ci --no-audit --no-fund
+      - run: npm run linux
+      - name: Namesti
+        run: |
+          mkdir slike
+          sudo apt-get install -y ./izdelek/Halo-Linux.deb
+          which recihalo; cat /usr/share/applications/recihalo.desktop
+          grep -q 'x-scheme-handler/halo' /usr/share/applications/recihalo.desktop
+          rpm -qip izdelek/Halo-Linux.rpm | head -12
+      - name: Klic, zvonjenje iz ozadja, povezave halo:// (s peskovnikom, kot pri uporabniku)
+        run: |
+          xvfb-run -a -s '-screen 0 1366x768x24' dbus-run-session -- python3 preizkus/program.py recihalo
+          cat ~/.config/autostart/recihalo.desktop
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: slike-linux, path: slike }
+      - uses: actions/upload-artifact@v7
+        with: { name: linux, path: izdelek/Halo-Linux.*, compression-level: 0 }
+
+  objavi:
+    needs: [windows, linux]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { path: vse, merge-multiple: true, pattern: '{windows,linux}' }
+      - name: Objavi
+        run: |
+          ls -l vse
+          gh release create "$GITHUB_REF_NAME" vse/* --repo "$GITHUB_REPOSITORY" --title "Halo ${GITHUB_REF_NAME#v}" \
+            --notes "Prenos za tvojo napravo / Download for your device: https://recihalo.web.app/prenesi"
+        env: { GH_TOKEN: '${{ github.token }}' }
