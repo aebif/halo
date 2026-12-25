@@ -3,7 +3,7 @@ on: workflow_dispatch
 permissions: { contents: read }
 jobs:
   safari:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v7
