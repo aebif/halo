@@ -18,25 +18,45 @@ def okna():
             if b.value or 'Smart' in c.value: r.append((b.value, c.value, list(q)))
         return True
     u.EnumWindows(ena, None); return r
-pomanjsaj()
-chrome = r'C:\Program Files\Google\Chrome\Application\chrome.exe'; edge = r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
-for ime, pot in (('chrome', chrome), ('edge', edge)):
-    p = subprocess.Popen([pot, '--lang=sl', '--accept-lang=sl', '--no-first-run', '--no-default-browser-check', '--disable-features=msEdgeFirstRunExperience', f'--user-data-dir={os.environ["TEMP"]}\\{ime}-vodic', '--start-maximized', N], env={**os.environ, 'LANGUAGE': 'sl'})
-    for i, s in enumerate((7, 9, 12)): time.sleep(s if not i else 6); slika(f'{ime}-{i + 1}')
+import uiautomation as ui
+ui.SetGlobalSearchTimeout(6)
+def najdi(imena, vrsta=None, rok=8):
+    """Element po napisu, z njegovim mestom na zaslonu."""
     od = time.time()
-    while not [f for f in glob.glob(D + r'\Halo*.exe')] and time.time() - od < 60: time.sleep(1)
-    time.sleep(2); slika(f'{ime}-preneseno'); print(os.listdir(D))
-    subprocess.run(['taskkill', '/F', '/IM', os.path.basename(pot)], capture_output=True); time.sleep(2)
-    if ime == 'chrome': [os.replace(f, D + r'\prenos-chrome.tmp') for f in glob.glob(D + r'\Halo*.exe')]
-f = (glob.glob(D + r'\Halo*.exe') or [None])[0]
-if not f and os.path.exists(D + r'\prenos-chrome.tmp'): f = D + r'\Halo-Windows.exe'; os.replace(D + r'\prenos-chrome.tmp', f)
-print('oznaka spleta:', subprocess.run(['powershell', '-c', f'Get-Content -Path "{f}" -Stream Zone.Identifier'], capture_output=True, text=True).stdout)
-pomanjsaj(); subprocess.Popen(['explorer.exe', f])
-for i in range(1, 6): time.sleep(4); slika(f'opozorilo-{i}'); print(okna(), flush=True)
-s = next((q for b, c, q in okna() if 'smart' in (b + c).lower() or 'protect' in b.lower()), None); print('smartscreen:', s)
-if s:
-    # "More info" je pod prvim odstavkom.
-    for dy in (.36, .33, .39, .30):
-        klik(int(s[0] + (s[2] - s[0]) * .09), int(s[1] + (s[3] - s[1]) * dy)); slika(f'vec-info-{dy}')
-else: time.sleep(10); slika('brez-opozorila')
-print(okna())
+    while time.time() - od < rok:
+        for e, _ in ui.WalkControl(ui.GetRootControl(), maxDepth=28):
+            try:
+                if e.Name and any(e.Name.strip().lower() == i or (len(i) > 6 and e.Name.strip().lower().startswith(i)) for i in imena) and (not vrsta or e.ControlTypeName in vrsta):
+                    r = e.BoundingRectangle
+                    if r.width() > 4: print('našel:', e.Name, e.ControlTypeName, [r.left, r.top, r.right, r.bottom], flush=True); return r
+            except Exception: pass
+        time.sleep(.5)
+    print('ni najti:', imena, flush=True); return None
+def klikni(r):
+    if r: klik((r.left + r.right) // 2, (r.top + r.bottom) // 2)
+    return bool(r)
+def premik(x, y): u.SetCursorPos(x - 3, y); time.sleep(.2); u.SetCursorPos(x, y); time.sleep(1.2)
+pomanjsaj()
+edge = r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+subprocess.Popen([edge, '--lang=sl', '--accept-lang=sl', '--force-renderer-accessibility', '--no-first-run', '--no-default-browser-check', '--disable-features=msEdgeFirstRunExperience', f'--user-data-dir={os.environ["TEMP"]}\\edge-vodic', '--start-maximized', N], env={**os.environ, 'LANGUAGE': 'sl'})
+time.sleep(14); slika('e1-opozorilo')
+premik(1050, 165); slika('e2-kazalec')
+for e, _ in ui.WalkControl(ui.GetRootControl(), maxDepth=28):
+    try:
+        r = e.BoundingRectangle
+        if e.Name and r.left > 850 and r.top < 420 and r.width() > 4 and e.ControlTypeName in ('ButtonControl', 'MenuItemControl', 'HyperlinkControl'): print('  ', e.ControlTypeName, repr(e.Name[:70]), [r.left, r.top, r.right, r.bottom])
+    except Exception: pass
+klikni(najdi(['več dejanj', 'več možnosti za', 'dodatna dejanja'], ('ButtonControl', 'MenuItemControl'), 5)) or klik(1215, 150); slika('e3-meni')
+klikni(najdi(['obdrži', 'ohrani', 'keep'], None, 6)); time.sleep(1.5); slika('e4-obdrzi')
+klikni(najdi(['pokaži več', 'prikaži več', 'show more'], None, 6)); time.sleep(1); slika('e5-vec')
+klikni(najdi(['vseeno obdrži', 'vseeno ohrani', 'keep anyway'], None, 6)); time.sleep(4); slika('e6-preneseno')
+klikni(najdi(['odpri datoteko', 'open file'], None, 6)); time.sleep(8); slika('w1-opozorilo')
+f = (glob.glob(D + r'\Halo*.exe') or [None])[0]; print(os.listdir(D))
+if not f: raise SystemExit('ni datoteke')
+if not najdi(['more info'], None, 3): subprocess.Popen(['explorer.exe', f]); time.sleep(9); slika('w1-opozorilo')
+klikni(najdi(['more info'], None, 3)) or klik(469, 222); time.sleep(1.5); slika('w2-vec-informacij')
+klikni(najdi(['run anyway'], None, 4)) or klik(790, 550)
+for i in range(30):
+    time.sleep(2)
+    if [1 for b, c, q in okna() if b == 'Halo' or b.endswith('Halo')]: break
+time.sleep(6); slika('h1-halo'); klikni(najdi(['slovenščina'], None, 6)); time.sleep(1.5); slika('h2-halo-sl'); print(okna())

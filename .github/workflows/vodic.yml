@@ -8,7 +8,7 @@ jobs:
     env: { PYTHONUTF8: '1' }
     steps:
       - uses: actions/checkout@v7
-      - run: pip install -q pillow
+      - run: pip install -q pillow uiautomation
       - shell: pwsh
         run: |
           try { Set-DisplayResolution -Width 1366 -Height 768 -Force } catch { $_ }
