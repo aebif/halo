@@ -1,11 +1,17 @@
 name: Vodic
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      jezik: { type: choice, options: [sl, en], default: sl }
 permissions: { contents: read }
 jobs:
   slike:
     runs-on: windows-latest
     timeout-minutes: 12
-    env: { PYTHONUTF8: '1' }
+    strategy:
+      fail-fast: false
+      matrix: { brskalnik: [chrome, edge] }
+    env: { PYTHONUTF8: '1', JEZIK: '${{ inputs.jezik }}' }
     steps:
       - uses: actions/checkout@v7
       - run: pip install -q pillow uiautomation
@@ -17,7 +23,7 @@ jobs:
           reg add HKLM\SOFTWARE\Policies\Microsoft\Windows\System /v EnableSmartScreen /t REG_DWORD /d 1 /f
           reg add HKLM\SOFTWARE\Policies\Microsoft\Windows\System /v ShellSmartScreenLevel /t REG_SZ /d Warn /f
           mkdir slike | Out-Null
-          python preizkus/vodic.py edge
+          python preizkus/vodic.py ${{ matrix.brskalnik }}
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: slike-vodic, path: slike }
+        with: { name: 'slike-${{ matrix.brskalnik }}', path: slike }

@@ -2,7 +2,8 @@
 import ctypes, glob, os, subprocess, time
 from PIL import ImageGrab
 u = ctypes.windll.user32; u.SetProcessDPIAware()
-D = os.path.expandvars(r'%USERPROFILE%\Downloads'); N = 'https://recihalo.web.app/prenesi'
+J = os.environ.get('JEZIK', 'sl'); LJ = {'sl': 'sl', 'en': 'en-US'}[J]
+D = os.path.expandvars(r'%USERPROFILE%\Downloads'); N = 'https://recihalo.web.app/' + ('prenesi' if os.environ.get('JEZIK', 'sl') == 'sl' else 'download')
 def slika(ime): ImageGrab.grab().save(f'slike/{ime}.png'); print(ime, flush=True)
 def pomanjsaj():
     # Črno okno gostitelja ni del slike.
@@ -39,7 +40,7 @@ def premik(x, y): u.SetCursorPos(x - 3, y); time.sleep(.2); u.SetCursorPos(x, y)
 import sys
 if len(sys.argv) > 1 and sys.argv[1] == 'chrome':
     pomanjsaj(); chrome = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
-    subprocess.Popen([chrome, '--lang=sl', '--accept-lang=sl', '--no-first-run', '--no-default-browser-check', f'--user-data-dir={os.environ["TEMP"]}\\chrome-vodic', '--start-maximized', N], env={**os.environ, 'LANGUAGE': 'sl'})
+    subprocess.Popen([chrome, f'--lang={LJ}', f'--accept-lang={LJ}', '--no-first-run', '--no-default-browser-check', f'--user-data-dir={os.environ["TEMP"]}\\chrome-vodic', '--start-maximized', N], env={**os.environ, 'LANGUAGE': LJ})
     for k in range(24):
         time.sleep(1)
         if glob.glob(D + r'\Halo*.exe'): break
@@ -53,7 +54,7 @@ if len(sys.argv) > 1 and sys.argv[1] == 'chrome':
     raise SystemExit
 pomanjsaj()
 edge = r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
-subprocess.Popen([edge, '--lang=sl', '--accept-lang=sl', '--force-renderer-accessibility', '--no-first-run', '--no-default-browser-check', '--disable-features=msEdgeFirstRunExperience', f'--user-data-dir={os.environ["TEMP"]}\\edge-vodic', '--start-maximized', N], env={**os.environ, 'LANGUAGE': 'sl'})
+subprocess.Popen([edge, f'--lang={LJ}', f'--accept-lang={LJ}', '--force-renderer-accessibility', '--no-first-run', '--no-default-browser-check', '--disable-features=msEdgeFirstRunExperience', f'--user-data-dir={os.environ["TEMP"]}\\edge-vodic', '--start-maximized', N], env={**os.environ, 'LANGUAGE': LJ})
 time.sleep(14); slika('e1-opozorilo')
 u.SetCursorPos(1100, 215); time.sleep(.1); u.SetCursorPos(1103, 214); time.sleep(.3); slika('e2-kazalec')
 for e, _ in ui.WalkControl(ui.GetRootControl(), maxDepth=28):
@@ -61,9 +62,15 @@ for e, _ in ui.WalkControl(ui.GetRootControl(), maxDepth=28):
         r = e.BoundingRectangle
         if e.Name and r.left > 850 and r.top < 420 and r.width() > 4 and e.ControlTypeName in ('ButtonControl', 'MenuItemControl', 'HyperlinkControl'): print('  ', e.ControlTypeName, repr(e.Name[:70]), [r.left, r.top, r.right, r.bottom])
     except Exception: pass
-klikni(najdi(['več dejanj', 'več možnosti za', 'dodatna dejanja'], ('ButtonControl', 'MenuItemControl'), 5)) or klik(1215, 150); slika('e3-meni')
+klikni(najdi(['več dejanj', 'več možnosti za', 'dodatna dejanja', 'more actions'], ('ButtonControl', 'MenuItemControl'), 5)) or klik(1215, 150); slika('e3-meni')
 klikni(najdi(['obdrži', 'ohrani', 'keep'], None, 6)); time.sleep(1.5); slika('e4-obdrzi')
-klik(1198, 527); u.SetCursorPos(1000, 690); time.sleep(1.2); slika('e5-puscica')
+g = najdi(['izbriši', 'delete'], ('ButtonControl', 'SplitButtonControl'), 5)
+for e, _ in ui.WalkControl(ui.GetRootControl(), maxDepth=28):
+    try:
+        r = e.BoundingRectangle
+        if g and e.ControlTypeName in ('ButtonControl', 'SplitButtonControl', 'MenuItemControl') and r.top > 300 and r.left > 850 and r.width() > 4: print('   gumb:', repr(e.Name), [r.left, r.top, r.right, r.bottom])
+    except Exception: pass
+klik(1198, (g.top + g.bottom) // 2 if g and g.top > 300 else 527); u.SetCursorPos(1000, 690); time.sleep(1.2); slika('e5-puscica')
 for e, _ in ui.WalkControl(ui.GetRootControl(), maxDepth=28):
     try:
         r = e.BoundingRectangle
