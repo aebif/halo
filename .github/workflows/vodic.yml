@@ -1,0 +1,23 @@
+name: Vodic
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  slike:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    env: { PYTHONUTF8: '1' }
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install -q pillow
+      - shell: pwsh
+        run: |
+          try { Set-DisplayResolution -Width 1366 -Height 768 -Force } catch { $_ }
+          # Kot na domacem racunalniku: SmartScreen vklopljen
+          reg add HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer /v SmartScreenEnabled /t REG_SZ /d Warn /f
+          reg add HKLM\SOFTWARE\Policies\Microsoft\Windows\System /v EnableSmartScreen /t REG_DWORD /d 1 /f
+          reg add HKLM\SOFTWARE\Policies\Microsoft\Windows\System /v ShellSmartScreenLevel /t REG_SZ /d Warn /f
+          mkdir slike | Out-Null
+          python preizkus/vodic.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: slike-vodic, path: slike }
