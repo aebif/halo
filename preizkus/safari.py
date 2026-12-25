@@ -17,7 +17,12 @@ async def main():
         await t.goto(N + '/prenesi'); await t.wait_for_selector('main.prenos'); preveri('iPhone: koraki za namestitev', 'začetni zaslon' in await t.inner_text('main')); await t.screenshot(path='slike/tel-prenos.png')
         await t.goto(N + '/#nastavitve'); await t.reload(); await t.wait_for_selector('.vrsta'); await t.click('[data-barva-izbira=zelena]'); preveri('iPhone: barva', await t.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--barva').trim()") == '#0a6d37'); preveri('iPhone: nič čez rob', await t.evaluate('document.documentElement.scrollWidth <= innerWidth')); await t.screenshot(path='slike/tel-nastavitve.png')
         pov = f'{N}/{soba[:4]}-{soba[4:8]}-{soba[8:]}'; print('SOBE', soba)
-        for p, ime in ((t, 'Ana'), (m, 'Miha')): await p.goto(pov); await p.fill('#ime', ime); await p.click('[data-d=vstopi]'); await p.wait_for_selector('main.klic', timeout=20000)
+        print(await t.evaluate('({ rtc: !!window.RTCPeerConnection, medij: !!navigator.mediaDevices, opus: !!window.AudioEncoder, ws: !!window.WebSocket })'))
+        for p, ime in ((t, 'Ana'), (m, 'Miha')):
+            p.on('console', lambda x: print('   ', x.type, x.text[:200], flush=True) if x.type in ('error', 'warning') else None)
+            await p.goto(pov); await p.fill('#ime', ime); await p.click('[data-d=vstopi]')
+            try: await p.wait_for_selector('main.klic', timeout=20000)
+            except Exception: await p.screenshot(path=f'slike/ni-klica-{ime}.png'); preveri(f'{ime}: vstop', False, (await p.inner_text('main')).replace('\n', ' ')[:300])
         try:
             await asyncio.gather(*[p.wait_for_selector('.krog[data-id]:not(.caka)', timeout=25000) for p in (t, m)]); preveri('klic Safari in Safari', True, await t.inner_text('#podnaslov'))
             await m.click('#kamera'); await t.wait_for_selector('.slika video', timeout=12000); await asyncio.sleep(2); preveri('video v Safariju', await t.evaluate("document.querySelector('.slika video').videoWidth") > 100)
