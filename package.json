@@ -1,11 +1,11 @@
 {
   "name": "recihalo",
   "productName": "Halo",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Zvočni in video klici brez prijave",
   "homepage": "https://recihalo.web.app",
   "author": "Halo <171970305+aebif@users.noreply.github.com>",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "private": true,
   "main": "main.js",
   "scripts": {

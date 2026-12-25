@@ -1,6 +1,7 @@
 // Halo za Windows in Linux: okno s stranjo recihalo.web.app, ki teče tudi zaprto, da lahko zazvoni,
 // in pripomoček z imenikom na namizju. Vse, kar se vidi, pride s strani; tu je samo, česar stran ne zmore.
 const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, powerMonitor, screen, session, shell } = require('electron');
+const { spawn } = require('node:child_process');
 const { join } = require('node:path');
 const fs = require('node:fs');
 
@@ -9,10 +10,16 @@ const NASLOV = (!app.isPackaged && process.env.HALO_NASLOV) || 'https://recihalo
 const jeHalo = (url) => { try { return new URL(url).origin === NASLOV; } catch { return false; } };
 const iskano = (args) => args.find((a) => /^halo:\/\//i.test(a)) || null;
 
+/** app.relaunch na Linuxu procesu trajno odvzame možnost, da prosi za geslo (no_new_privs), zato posodobitev ne bi delala. Navaden spawn tega ne naredi. */
+function zazeniZnova(args, poIzhodu = false) {
+  const ukaz = poIzhodu ? ['/bin/sh', ['-c', `while kill -0 ${process.pid} 2>/dev/null; do sleep 0.2; done; exec "$0" "$@"`, process.execPath, ...args]] : [process.execPath, args];
+  spawn(ukaz[0], ukaz[1], { detached: true, stdio: 'ignore' }).unref();
+}
+
 // Pod Waylandom okno ne more priti nad druga in ne ve, kje stoji. Prek XWaylanda oboje dela, zato zvonjenje in pripomoček rabita to.
 // Electron stikalo prebere pred to skripto, zato se program enkrat zažene znova.
 if (process.platform === 'linux' && process.env.WAYLAND_DISPLAY && process.env.DISPLAY && !process.argv.some((a) => a.startsWith('--ozone-platform'))) {
-  app.relaunch({ args: [...process.argv.slice(1), '--ozone-platform=x11'] });
+  zazeniZnova([...process.argv.slice(1), '--ozone-platform=x11']);
   app.exit(0);
 }
 
@@ -148,6 +155,16 @@ function nastaviPripomocek({ odprt, navzgor }) {
 
 // ---- Posodobitev: datoteka z GitHub Releases, preverjena s kontrolno vsoto iz iste izdaje ----
 
+const dnevnik = (...a) => {
+  const v = `${new Date().toISOString()} ${a.map((x) => (x instanceof Error ? x.stack : String(x))).join(' ')}\n`;
+  try { const d = join(app.getPath('userData'), 'posodobitev.log'); if (fs.existsSync(d) && fs.statSync(d).size > 2e5) fs.rmSync(d); fs.appendFileSync(d, v); } catch {}
+  console.log('posodobitev', v.trim());
+};
+/** Okno za geslo ne sme ostati pod Halom: ta gre med nameščanjem v ozadje. */
+function umakni(da) {
+  okno?.setAlwaysOnTop(false);
+  if (da) { pripomocek?.hide(); okno?.minimize(); } else { pripomocek?.showInactive(); pokazi(); }
+}
 let posodabljam = false;
 async function posodobi() {
   if (posodabljam || !app.isPackaged) return;
@@ -155,17 +172,42 @@ async function posodobi() {
   const javi = (s) => okno?.webContents.send('posodobitev', s);
   const { autoUpdater } = require('electron-updater');
   autoUpdater.removeAllListeners();
-  autoUpdater.logger = console;
+  autoUpdater.logger = { info: dnevnik, warn: dnevnik, error: dnevnik, debug() {} };
   Object.assign(autoUpdater, { autoDownload: false, autoInstallOnAppQuit: false, allowDowngrade: false });
   autoUpdater.on('download-progress', (p) => javi({ kaj: 'prenos', delez: p.percent }));
-  autoUpdater.on('error', (e) => { console.warn('posodobitev', e); if (posodabljam) javi({ kaj: 'napaka' }); posodabljam = false; koncujem = false; });
+  const konec = (kaj, e) => { dnevnik(kaj, e); if (posodabljam) javi({ kaj }); posodabljam = false; koncujem = false; };
+  autoUpdater.on('error', (e) => konec('napaka', e));
+  let datoteka;
   try {
     const r = await autoUpdater.checkForUpdates();
     if (!r?.isUpdateAvailable) throw new Error('nove različice ni');
-    await autoUpdater.downloadUpdate();
-    javi({ kaj: 'namescam' });
-    setTimeout(() => { koncujem = true; autoUpdater.quitAndInstall(true, true); }, 1200);
-  } catch (e) { console.warn('posodobitev', e); if (posodabljam) javi({ kaj: 'napaka' }); posodabljam = false; }
+    [datoteka] = await autoUpdater.downloadUpdate();
+  } catch (e) { return konec('napaka', e); }
+  javi({ kaj: 'namescam' });
+  await new Promise((da) => setTimeout(da, 1200));
+  if (process.platform !== 'linux' || !datoteka.endsWith('.deb')) { koncujem = true; return autoUpdater.quitAndInstall(true, true); }
+  umakni(true);
+  const koda = await namestiPaket(datoteka);
+  dnevnik('namestitev paketa, koda', koda);
+  if (koda === 0) { koncujem = true; zazeniZnova([], true); return app.quit(); }
+  umakni(false);
+  konec(koda === 126 || koda === 127 ? 'brezGesla' : 'napakaNamestitve', `koda ${koda}`);
+}
+
+/** Sistem vpraša za geslo (pkexec). Program med tem teče naprej, zato okno ne zamrzne. */
+function namestiPaket(datoteka) {
+  const ukaz = ['pkexec', '--disable-internal-agent', '/usr/bin/apt-get', 'install', '-y', '--allow-downgrades', '-o', 'DPkg::Lock::Timeout=60', datoteka];
+  // Kdor je bil zagnan s prepovedjo novih pravic, za geslo ne more prositi sam; zanj to naredi upravitelj seje.
+  let prepoved = false;
+  try { prepoved = /^NoNewPrivs:\s*1/m.test(fs.readFileSync('/proc/self/status', 'utf8')); } catch {}
+  if (prepoved) ukaz.unshift('systemd-run', '--user', '--quiet', '--collect', '--wait', '--pipe');
+  dnevnik('namescam:', ukaz.join(' '));
+  return new Promise((da) => {
+    const p = spawn(ukaz[0], ukaz.slice(1), { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, DEBIAN_FRONTEND: 'noninteractive' } });
+    for (const t of [p.stdout, p.stderr]) t.on('data', (b) => dnevnik(String(b).trim()));
+    p.on('error', (e) => { dnevnik(e); da(-1); });
+    p.on('close', (koda) => da(koda));
+  });
 }
 
 const nalozi = () => okno?.loadURL(`${NASLOV}/`).catch(() => {});

@@ -13,8 +13,11 @@ def namescena():
 def tece():
     if NT: return 'Halo.exe' in subprocess.run(['tasklist', '/FI', 'IMAGENAME eq Halo.exe'], capture_output=True, text=True).stdout
     return subprocess.run(['pgrep', '-f', '/opt/Halo/recihalo'], capture_output=True).returncode == 0
+def prepoved():
+    p = subprocess.run(['pgrep', '-o', '-f', '^/opt/Halo/recihalo'], capture_output=True, text=True).stdout.split()
+    return [open(f'/proc/{x}/status').read().split('NoNewPrivs:')[1].split()[0] for x in p]
 async def main():
-    print('pred:', namescena()); proc = subprocess.Popen(PROGRAM + [f'--remote-debugging-port={V}', '--mute-audio'])
+    print('pred:', namescena()); subprocess.Popen(PROGRAM + [f'--remote-debugging-port={V}', '--mute-audio'], env={**os.environ, **({} if NT else {'WAYLAND_DISPLAY': 'wayland-preizkus'})})   # Wayland: program se zažene znova prek X11
     for _ in range(120):
         try: urllib.request.urlopen(f'http://127.0.0.1:{V}/json/version', timeout=2); break
         except OSError: await asyncio.sleep(.5)
@@ -25,12 +28,18 @@ async def main():
         p.on('console', lambda m: print('   ', m.text, flush=True) if m.text.startswith('posodobitev') else None)
         await p.evaluate("haloProgram.obPosodobitvi((s) => console.log('posodobitev', JSON.stringify(s))); haloProgram.posodobi()")
         od = time.time()
-        while proc.poll() is None and time.time() - od < 120: await asyncio.sleep(.5)
-        print(f'stari se je zaprl po {time.time() - od:.0f} s', proc.poll())
+        def odprt():
+            try: urllib.request.urlopen(f'http://127.0.0.1:{V}/json/version', timeout=2); return True
+            except OSError: return False
+        if not NT: print('prepoved novih pravic pred posodobitvijo:', prepoved())
+        while odprt() and time.time() - od < 120: await asyncio.sleep(.5)
+        print(f'stari se je zaprl po {time.time() - od:.0f} s')
     zadnje = None
     while (not namescena().startswith(NOVA) or not tece()) and time.time() - od < 150:
         z = (namescena(), tece(), subprocess.run('tasklist' if NT else ['ps', '-e'], capture_output=True, text=True).stdout.lower().count('halo'))
         if z != zadnje: print('  ', round(time.time() - od), 's', z); zadnje = z
         await asyncio.sleep(1)
-    ok = namescena().startswith(NOVA) and tece(); print('po:', namescena(), '| teče:', tece(), f'| {time.time() - od:.0f} s'); print('  OK   posodobitev' if ok else '  NE   posodobitev'); os._exit(0 if ok else 1)
+    await asyncio.sleep(3); ok = namescena().startswith(NOVA) and tece()
+    if not NT: v = prepoved(); print('prepoved novih pravic po posodobitvi:', v); ok = ok and v == ['0']; print(open(os.path.expanduser('~/.config/Halo/posodobitev.log')).read()[-1500:])
+    print('po:', namescena(), '| teče:', tece(), f'| {time.time() - od:.0f} s'); print('  OK   posodobitev' if ok else '  NE   posodobitev'); os._exit(0 if ok else 1)
 asyncio.run(main())
