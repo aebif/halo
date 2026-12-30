@@ -1,6 +1,6 @@
 # Halo
 
-Program za Windows in Linux za https://recihalo.web.app: zvočni klici prek povezave, brez prijave in brez slike.
+Program za Windows in Linux za https://recihalo.web.app: zvočni in video klici prek povezave, brez prijave.
 Prenos za tvojo napravo: **https://recihalo.web.app/prenesi** (English: https://recihalo.web.app/download)
 
 Program je okvir (Electron) okoli strani. Stran je vedno zadnja različica s spleta, program pa doda svoje okno, ikono,
