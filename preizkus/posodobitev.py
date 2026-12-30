@@ -24,7 +24,7 @@ async def main():
     async with async_playwright() as pw:
         e = await pw.chromium.connect_over_cdp(f'http://127.0.0.1:{V}'); p = None
         while not p: p = next((s for k in e.contexts for s in k.pages if s.url.startswith(N) and 'pripomocek' not in s.url), None); await asyncio.sleep(.5)
-        await p.wait_for_function('!!window.haloProgram'); print('program pravi:', await p.evaluate('haloProgram.razlicica'))
+        await p.wait_for_function('() => !!window.haloProgram'); print('program pravi:', await p.evaluate('haloProgram.razlicica'))
         p.on('console', lambda m: print('   ', m.text, flush=True) if m.text.startswith('posodobitev') else None)
         await p.evaluate("haloProgram.obPosodobitvi((s) => console.log('posodobitev', JSON.stringify(s))); haloProgram.posodobi()")
         od = time.time()

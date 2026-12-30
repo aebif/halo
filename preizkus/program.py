@@ -18,7 +18,7 @@ GLASNOST = """async () => {
     while (performance.now() - od < 2300) { n.getFloatTimeDomainData(p); for (const x of p) naj = Math.max(naj, Math.abs(x)); await new Promise(r => setTimeout(r, 30)); }
   }
   c.close(); return +naj.toFixed(3); }"""
-ZVEZA = "document.querySelectorAll('.krog[data-id]').length === 1 && !document.querySelector('.krog.caka') && !!document.querySelector('#cas:not([hidden])')"
+ZVEZA = "() => document.querySelectorAll('.krog[data-id]').length === 1 && !document.querySelector('.krog.caka') && !!document.querySelector('#cas:not([hidden])')"
 
 def povrsina(ime):
     """Koliko zaslona pokriva Halo (ozadje #f2f6fc), in posnetek zaslona."""
@@ -87,7 +87,7 @@ async def main():
             preveri('program teče naprej', proc.poll() is None)
             await a.click('[data-d=vstopi]'); od = time.time(); await p.wait_for_selector('#dohodni:not([hidden])', timeout=15000)
             d = await cakaj_povrsino('4-zvoni-iz-ozadja', True); preveri('klic odpre zaprto okno', d > .1, f'({time.time() - od:.1f} s, {d:.0%})')
-            await a.wait_for_function("['Zvoni pri drugem', 'Zvoni'].includes(document.querySelector('#naslov').textContent)", timeout=8000); preveri('klicatelj vidi, da zvoni', True, await a.inner_text('#naslov'))
+            await a.wait_for_function("() => ['Zvoni pri drugem', 'Zvoni'].includes(document.querySelector('#naslov').textContent)", timeout=8000); preveri('klicatelj vidi, da zvoni', True, await a.inner_text('#naslov'))
             await p.click('#dohodni [data-d=odpri]'); await asyncio.gather(p.wait_for_function(ZVEZA, timeout=20000), a.wait_for_function(ZVEZA, timeout=20000))
             g = await asyncio.gather(a.evaluate(GLASNOST), p.evaluate(GLASNOST)); preveri('po oglasitvi se spet slišita oba', min(g) > .02, str(g))
             await a.click('.gumbi [data-d=koncaj]'); await p.wait_for_selector('main.konec', timeout=8000)
